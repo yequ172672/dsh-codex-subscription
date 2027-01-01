@@ -60,6 +60,23 @@ test('preserves supported model-specific reasoning efforts without guessing a re
   for (const effort of [undefined, null, 'off', 'disabled', 'unknown']) assert.equal(wireEffort(effort), undefined);
 });
 
+test('declares tools as non-strict so third-party schemas are not compiled in strict mode', () => {
+  // zod 的 .email() 产生的 look-ahead 正则:strict 编译会以 400 拒绝整个请求。
+  const parameters = {
+    type: 'object',
+    properties: { email: { type: 'string', format: 'email', pattern: '^(?!\\.)(?!.*\\.\\.)[^@]+@[^@]+$' } },
+    required: ['email'],
+  };
+  const body = serializeRequest({
+    model: 'fixture-model',
+    messages: [],
+    tools: [{ name: 'find_dm', description: 'fixture', parameters }],
+  });
+  assert.deepEqual(body.tools, [
+    { type: 'function', name: 'find_dm', description: 'fixture', parameters, strict: false },
+  ]);
+});
+
 test('does not send the Chat Completions-only stop parameter', () => {
   const body = serializeRequest({ model: 'fixture-model', messages: [], stop: ['stop'] });
   assert.equal(Object.hasOwn(body, 'stop'), false);
