@@ -223,3 +223,12 @@ test('conflicting final snapshots cannot silently corrupt text or arguments', as
 test('completion returns immediately without consuming trailing events', async () => {
   assert.deepEqual(finish(await collect([textDone('A'), completed, { type: 'error', message: 'trailing' }])), { kind: 'stop' });
 });
+
+test('standalone error event surfaces the nested backend error', async () => {
+  const error = {
+    message: 'No tool output found for function call call_1.',
+    type: 'invalid_request_error', param: 'input', code: 'validation_error', status: 400,
+  };
+  await assert.rejects(collect([{ type: 'error', error }]),
+    e => e.message === `${error.message} (validation_error input)` && e.code === 'PROVIDER' && e.failure.status === 400);
+});

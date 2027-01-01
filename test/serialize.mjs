@@ -69,3 +69,16 @@ test('rejects image content inside tool results instead of silently dropping it'
   const messages = [{ role: 'user', content: [{ type: 'tool-result', toolCallId: 'call_1', content: [{ type: 'image', data: 'fixture-image', mimeType: 'image/png' }] }] }];
   assert.throws(() => serializeMessages(messages, []), error => error.code === 'UNSUPPORTED_CONTENT');
 });
+
+test('serializes role: tool messages as function_call_output', () => {
+  const id = 'provider/call|1';
+  const input = serializeMessages([
+    { role: 'assistant', content: [{ type: 'tool-call', id, name: 'run_code', arguments: '{}' }] },
+    { role: 'tool', toolCallId: id, content: [{ type: 'text', text: 'ok' }] },
+    { role: 'tool', toolCallId: 'call_2', content: [] },
+  ], []);
+  assert.deepEqual(input.slice(1), [
+    { type: 'function_call_output', call_id: input[0].call_id, output: 'ok' },
+    { type: 'function_call_output', call_id: 'call_2', output: '(no output)' },
+  ]);
+});
